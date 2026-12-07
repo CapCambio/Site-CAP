@@ -20,6 +20,11 @@
       object-fit: contain;
       max-width: 100vw;
       max-height: 100vh;
+      pointer-events: none;
+    }
+    video::-webkit-media-controls-start-playback-button {
+      display: none !important;
+      -webkit-appearance: none;
     }
     @media (min-width: 768px) {
       video {
@@ -38,44 +43,41 @@
     src="/splash.mp4"
     autoplay
     playsinline
+    webkit-playsinline
     muted
     preload="auto"
   ></video>
 
   <script>
-    console.log('🎬 Splash screen carregada');
-
     const video = document.getElementById('splash');
+    let redirected = false;
     const redirect = () => {
-      console.log('🔄 Redirecionando para página principal...');
+      if (redirected) return;
+      redirected = true;
       window.location.replace('/cotacoes');
     };
 
-    console.log('📹 Elemento de vídeo:', video);
-    console.log('🎥 Fonte do vídeo:', video?.src);
+    // Garante mute no DOM antes de tentar reproduzir
+    video.muted = true;
+    video.defaultMuted = true;
 
     // Redireciona quando o vídeo terminar
-    video.addEventListener('ended', () => {
-      console.log('✅ Vídeo terminou');
-      redirect();
-    });
+    video.addEventListener('ended', redirect);
 
     // Redireciona se ocorrer erro
-    video.addEventListener('error', (e) => {
-      console.error('❌ Erro ao carregar vídeo:', e);
-      redirect();
-    });
+    video.addEventListener('error', redirect);
 
-    // Verifica se o vídeo carregou
-    video.addEventListener('loadeddata', () => {
-      console.log('✅ Vídeo carregado com sucesso');
-    });
+    // Tenta iniciar o autoplay via JS; se o dispositivo bloquear (ex: Modo Pouca Energia),
+    // redireciona imediatamente em vez de exibir o vídeo pausado com botão de play.
+    const playPromise = video.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {
+        redirect();
+      });
+    }
 
     // Timeout de segurança: 5 segundos
-    setTimeout(() => {
-      console.log('⏱️ Timeout de segurança atingido');
-      redirect();
-    }, 5000);
+    setTimeout(redirect, 5000);
   </script>
 </body>
 </html>
